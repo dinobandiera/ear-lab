@@ -81,3 +81,12 @@ Em Configurações → Exportar JSON, salve periodicamente o histórico. Para mi
 ## Arquitetura
 
 `core.js` = teoria, geração, detector de altura, avaliação e adaptação; `app.js` = UI, áudio, microfone, persistência; `style.css` = tema responsivo; `sw.js` = cache estático; manifesto e ícones = instalação. Para publicar uma atualização, incremente o identificador CACHE em sw.js. O aplicativo não precisa de React, Tone.js ou Pitchy; preferiu-se dependência zero em vez da arquitetura inicial sugerida. Dados pessoais não devem ir no código ou em backups publicados.
+
+## Versão 2.0 (10/12/2026)
+
+- Visual claro em azul (estilo Apple), modo escuro automático e ícones novos.
+- Exercícios em uma tela só: pergunta e botão de ouvir no centro; respostas e "Continuar" no mesmo lugar, perto do polegar. O som toca sozinho em cada questão (pode desligar em Configurações; na avaliação nunca toca sozinho). Acerto avança sozinho; no erro, o app espera você comparar.
+- Animações: troca de questão deslizando (View Transitions), abertura animada de cada bloco/lição (text scramble) e borda iluminada nos cards (spotlight). Respeitam "reduzir movimento" do sistema.
+- Teclado no computador: espaço = ouvir, 1–9 = responder, Enter = continuar.
+- Correção: o contador de questões não avançava (adaptativo não terminava em 12, avaliação repetia a 1ª questão, treino diário não trocava de bloco).
+- Service worker busca a versão nova quando há internet; offline usa o cache.
