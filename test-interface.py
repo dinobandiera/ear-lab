@@ -1,0 +1,17 @@
+"""Isolated Chromium UI test: no navigation to files/HTTP, simulated localStorage.
+Does not validate PWA installation, actual storage across reloads or microphone."""
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+p=Path(__file__).parent
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ page=b.new_page(viewport={'width':390,'height':844});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+ html=(p/'index.html').read_text().replace('<script src="core.js"></script><script src="app.js"></script>','').replace('<link rel="stylesheet" href="style.css">','').replace('<link rel="manifest" href="manifest.webmanifest">','').replace('<link rel="icon" href="icon.svg">','')
+ page.set_content(html);page.add_style_tag(content=(p/'style.css').read_text());page.evaluate('''() => {const data={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>data[k]??null,setItem:(k,v)=>data[k]=v}});window.EAR_STANDALONE=true;}''');page.add_script_tag(content=(p/'core.js').read_text());page.add_script_tag(content=(p/'app.js').read_text());page.get_by_text('Treine seu ouvido, Dino.').wait_for();page.screenshot(path='/mnt/data/ear-lab-home.png',full_page=True)
+ # Use native routing functions to avoid blocked hash navigation in managed browser.
+ page.evaluate("moduleScreen('pitch')");page.locator('[data-action="adaptive:pitch"]').click();page.locator('#play').click();page.locator('[data-action="answer:0"]').click(timeout=8000);assert page.locator('#next').is_visible();assert page.evaluate('JSON.parse(localStorage.getItem("earlab.v1")).history.length')==1;page.screenshot(path='/mnt/data/ear-lab-exercise.png');page.locator('[data-action="quit"]').click();page.evaluate('progress()');page.get_by_text('Mapa de confusão de notas').wait_for();print('PASS training/audio/feedback/storage writes/progress')
+ page.evaluate('home()');page.locator('[data-action="test"]').click();page.locator('#play').click();page.locator('[data-action="answer:0"]').click(timeout=8000);assert page.locator('#feedback').inner_text()=='Resposta registrada.';assert page.evaluate('JSON.parse(localStorage.getItem("earlab.v1")).history.length')==1;page.locator('[data-action="quit"]').click();print('PASS test mode isolation')
+ page.evaluate("moduleScreen('melody')");page.locator('[data-action="adaptive:melody"]').click();page.locator('#play').click();[page.locator('[data-action="melody:0"]').click(timeout=8000) for _ in range(3)];page.locator('[data-action="melodyCheck"]').click();assert page.locator('#next').is_visible();page.locator('[data-action="quit"]').click();print('PASS melody input/scoring')
+ page.evaluate("moduleScreen('rhythm')");page.locator('[data-action="adaptive:rhythm"]').click();page.locator('#play').click();n=int(page.locator('#tap').inner_text().split('/')[-1]);[page.locator('#tap').click(timeout=10000) for _ in range(n)];page.locator('[data-action="rhythmCheck"]').click();assert page.locator('#next').is_visible();page.locator('[data-action="quit"]').click();print('PASS rhythm input/scoring')
+ page.evaluate('settings()');page.locator('#volume').fill('45');page.locator('[data-action="saveSettings"]').click();assert page.evaluate('JSON.parse(localStorage.getItem("earlab.v1")).settings.volume')==45;print('PASS preferences')
+ page.evaluate('learn()');assert page.locator('.lesson').count()==9;print('PASS 9 lessons');assert not errors,errors;b.close()
